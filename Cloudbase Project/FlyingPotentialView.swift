@@ -66,7 +66,10 @@ struct FlyingPotentialView: View {
             }
             
             if !favoriteSites.isEmpty {
-                result.append(.sectionTitle("Favorites"))
+                // Only add section title when showing Sites filter
+                if selectedFilter == .sites {
+                    result.append(.sectionTitle("Favorites"))
+                }
                 result.append(contentsOf: favoriteSites.map { .site($0) })
             }
         }
@@ -127,6 +130,7 @@ struct FlyingPotentialView: View {
                     SiteGridSectionUnified(
                         rows: combinedRows,
                         forecastMap: forecastMap,
+                        selectedFilter: selectedFilter,
                         onSelect: openSiteDetail,
                         onDetailTap: { selectedFlyingDetail = $0 }
                     )
@@ -306,6 +310,7 @@ struct SelectedSiteDetail: Identifiable, Equatable {
 struct SiteGridSectionUnified: View {
     let rows: [FlyingPotentialRow]
     let forecastMap: [String: ForecastData]
+    let selectedFilter: SiteFilter
     let onSelect: (Site) -> Void
     let onDetailTap: (SelectedSiteDetail) -> Void
 
@@ -513,22 +518,26 @@ struct SiteGridSectionUnified: View {
                     }
 
                     // Overlay floating section titles
-                    ForEach(sectionTitleOffsets) { item in
-                        Text(item.title.uppercased())
-                            .font(.subheadline)
-                            .bold()
-                            .foregroundColor(sectionHeaderColor)
-                            .padding(.leading, 4)
-                            .background(potentialChartBackgroundColor)
-                            .fixedSize()
-                            .frame(height: rowHeight - 4, alignment: .leading)
+                    if selectedFilter == .sites {
+                        ForEach(sectionTitleOffsets) { item in
+                            Text(item.title.uppercased())
+                                .font(.subheadline)
+                                .bold()
+                                .foregroundColor(sectionHeaderColor)
+                                .padding(.leading, 4)
+                                .background(potentialChartBackgroundColor)
+                                .fixedSize()
+                                .frame(height: rowHeight - 4, alignment: .leading)
                             // Tweak vertical offset to align nicely (adjust +2 if needed)
-                            .offset(x: 0, y: item.yOffset + 2)
+                                .offset(x: 0, y: item.yOffset + 2)
+                        }
                     }
                 }
                 .coordinateSpace(name: "grid")
                 .padding(.vertical, 4)
                 .onPreferenceChange(SectionTitleOffsetPreferenceKey.self) { prefs in
+                    // Only update offsets when showing Sites to avoid unnecessary calculations
+                    guard selectedFilter == .sites else { return }
                     // Keep section titles in order consistent with rows
                     let titleOrder = rows.compactMap { row -> String? in
                         if case .sectionTitle(let t) = row { return t } else { return nil }
