@@ -10,7 +10,7 @@ let titleFontColor                  : Color = .white
 let titlebarSeparatorColor          : Color = .darksky2
 
 // Tool bar colors
-let toolbarBackgroundColor          : Color = .darksky2
+let toolbarBackgroundColor          : Color = .black //.gunmetal
 let toolbarImageColor               : Color = .sky
 let toolbarFontColor                : Color = .sky
 let toolbarActiveImageColor         : Color = .white

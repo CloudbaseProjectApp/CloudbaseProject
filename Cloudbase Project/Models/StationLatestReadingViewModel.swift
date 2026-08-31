@@ -102,12 +102,12 @@ struct RMHPAAPIResponse: Decodable {
 struct RHMPHAMetadata: Decodable {
     let name: String
     let id: String
-    let device_id: String
-    let timezone: String
-    let lat: Double
-    let lon: Double
-    let elevation: Int
-    let link: String
+    let device_id: String?
+    let timezone: String?
+    let lat: Double?
+    let lon: Double?
+    let elevation: Int?
+    let link: String?
 }
 
 struct RMHPAReadingData: Decodable {
@@ -378,13 +378,18 @@ class StationLatestReadingViewModel: ObservableObject {
                 outputFormatter.dateFormat = "h:mm"
                 let formattedTime = inputFormatter.date(from: reading.timestamp).map { outputFormatter.string(from: $0) } ?? ""
                 
+                // Set default values if call doesn't provide them
+                let elevationString = String(metadata.elevation ?? 0)
+                let latitudeString  = String(metadata.lat ?? 0.0)
+                let longitudeString = String(metadata.lon ?? 0.0)
+
                 results.append(StationLatestReading(
-                    stationID: metadata.device_id,
+                    stationID: metadata.device_id ?? "device_id_not_available",
                     stationName: metadata.name,
                     readingsSource: "RMHPA",
-                    stationElevation: String(metadata.elevation),
-                    stationLatitude: String(metadata.lat),
-                    stationLongitude: String(metadata.lon),
+                    stationElevation: elevationString,
+                    stationLatitude: latitudeString,
+                    stationLongitude: longitudeString,
                     windSpeed: reading.wind_speed,
                     windDirection: reading.wind_direction,
                     windGust: reading.wind_gust,

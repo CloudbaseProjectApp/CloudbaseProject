@@ -33,7 +33,6 @@ struct SiteView: View {
             Text("Tap on a site for readings history and forecast")
                 .font(.caption)
                 .foregroundColor(infoFontColor)
-                .padding(.top, 8)
             
             List {
                 // Show any favorites first
@@ -77,6 +76,7 @@ struct SiteView: View {
                 }
                 .listRowBackground(attributionBackgroundColor)
             }
+            .environment(\.defaultMinListRowHeight, 32) // default is ~44
             .environment(\.editMode, .constant(isEditingFavorites ? .active : .inactive))
         }
         
@@ -380,6 +380,8 @@ struct SiteRow: View {
                 onSelect(site)
             }
         }
+//        .padding(.vertical, 8) // was implicit default padding
+        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
     }
 }
 

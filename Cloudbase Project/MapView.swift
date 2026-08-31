@@ -789,7 +789,7 @@ struct MapContainerView: View {
                     onSiteSelected:     { site in selectedSite = site }
                 )
                 .cornerRadius(10)
-                .padding(.vertical, 8)
+                .padding(.vertical, 0)
                     
                 // Floating Item Bar and loading status indicators
                 VStack {
@@ -898,7 +898,7 @@ struct MapContainerView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                     .padding(.horizontal, 8)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 8)
                 }
             }
             

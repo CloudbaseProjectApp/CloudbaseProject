@@ -98,15 +98,15 @@ struct FlyingPotentialView: View {
     }
     
     var body: some View {
-        VStack {
+        VStack(spacing: 4) {
             Text("Tap on a site for readings history and forecast")
                 .font(.caption)
                 .foregroundColor(infoFontColor)
-                .padding(.top, 8)
             Text("Tap on a circle for details on the paragliding potential")
                 .font(.caption)
                 .foregroundColor(infoFontColor)
-                .padding(.top, 4)
+                .padding(.top, 2)
+                .padding(.bottom, 8)
             
             Picker("Show", selection: $selectedFilter) {
                 ForEach(SiteFilter.allCases) { filter in
@@ -115,8 +115,8 @@ struct FlyingPotentialView: View {
                 }
             }
             .pickerStyle(SegmentedPickerStyle())
-            .padding()
-            
+            .padding(.horizontal, 16)
+
             if isLoading {
                 VStack(spacing: 12) {
                     ProgressView()
@@ -385,114 +385,49 @@ struct SiteGridSectionUnified: View {
                             }
                         }
 
-                        // Right column - forecast data (unchanged from your original)
-                        ScrollView(.horizontal, showsIndicators: true) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(rows) { row in
-                                    switch row {
-                                    case .header:
-                                        HStack(spacing: 0) {
-                                            ForEach(0..<dateTimeCount, id: \.self) { i in
-                                                let isNew = hourly.newDateFlag?[i] ?? true
-                                                let day = hourly.formattedDay?[i] ?? ""
-                                                let date = hourly.formattedDate?[i] ?? ""
-                                                let time = hourly.formattedTime?[i] ?? ""
+                        // Right column - forecast data (updated with new wrapping)
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 10)
+                                .fill(potentialChartBackgroundColor)
+                            ScrollView(.horizontal, showsIndicators: true) {
+                                VStack(alignment: .leading, spacing: 0) {
+                                    ForEach(rows) { row in
+                                        switch row {
+                                        case .header:
+                                            HStack(spacing: 0) {
+                                                ForEach(0..<dateTimeCount, id: \.self) { i in
+                                                    let isNew = hourly.newDateFlag?[i] ?? true
+                                                    let day = hourly.formattedDay?[i] ?? ""
+                                                    let date = hourly.formattedDate?[i] ?? ""
+                                                    let time = hourly.formattedTime?[i] ?? ""
 
-                                                ZStack(alignment: .leading) {
-                                                    if i > 0 {
-                                                        dateDivider(isNew: hourly.newDateFlag?[i] == true)
-                                                            .frame(height: headerRowHeight)
-                                                            .alignmentGuide(.leading) { _ in 0 }
-                                                    }
+                                                    ZStack(alignment: .leading) {
+                                                        if i > 0 {
+                                                            dateDivider(isNew: hourly.newDateFlag?[i] == true)
+                                                                .frame(height: headerRowHeight)
+                                                                .alignmentGuide(.leading) { _ in 0 }
+                                                        }
 
-                                                    VStack(spacing: 0) {
-                                                        Text(day)
-                                                            .font(.caption)
-                                                            .foregroundColor(isNew ? .primary : repeatDateTimeColor)
-                                                        Text(date)
-                                                            .font(.caption)
-                                                            .foregroundColor(isNew ? .primary : repeatDateTimeColor)
-                                                        Text(time)
-                                                            .font(.caption)
-                                                            .foregroundColor(.primary)
+                                                        VStack(spacing: 0) {
+                                                            Text(day)
+                                                                .font(.caption)
+                                                                .foregroundColor(isNew ? .primary : repeatDateTimeColor)
+                                                            Text(date)
+                                                                .font(.caption)
+                                                                .foregroundColor(isNew ? .primary : repeatDateTimeColor)
+                                                            Text(time)
+                                                                .font(.caption)
+                                                                .foregroundColor(.primary)
+                                                        }
+                                                        .frame(width: dataWidth, height: headerRowHeight)
                                                     }
                                                     .frame(width: dataWidth, height: headerRowHeight)
                                                 }
-                                                .frame(width: dataWidth, height: headerRowHeight)
                                             }
-                                        }
-                                        .background(potentialChartBackgroundColor)
-                                        .cornerRadius(10)
-                                        .frame(height: headerRowHeight)
+                                            .frame(height: headerRowHeight)
 
-                                    case .sectionTitle:
-                                        HStack(spacing: 0) {
-                                            ForEach(0..<dateTimeCount, id: \.self) { i in
-                                                ZStack(alignment: .leading) {
-                                                    if i > 0 {
-                                                        dateDivider(isNew: hourly.newDateFlag?[i] == true)
-                                                            .frame(height: rowHeight)
-                                                            .alignmentGuide(.leading) { _ in 0 }
-                                                    }
-
-                                                    Rectangle()
-                                                        .fill(Color.clear)
-                                                        .frame(width: dataWidth, height: rowHeight)
-                                                }
-                                                .frame(width: dataWidth, height: rowHeight)
-                                            }
-                                        }
-                                        .background(potentialChartBackgroundColor)
-
-                                    case .site(let siteRow):
-                                        if let forecast = forecastMap[siteRow.site.siteName],
-                                           let values = forecast.hourly.combinedColorValue {
+                                        case .sectionTitle:
                                             HStack(spacing: 0) {
-                                                ForEach(0..<dateTimeCount, id: \.self) { i in
-                                                    if i < values.count {
-                                                        let color = FlyingPotentialColor.color(for: values[i])
-                                                        let size = FlyingPotentialImageSize(color)
-
-                                                        let resolvedImage = (color == .clear) ? flyingPotentialUnknownImage : flyingPotentialImage
-                                                        let resolvedColor = (color == .clear) ? flyingPotentialUnknownColor : color
-
-                                                        ZStack(alignment: .leading) {
-                                                            if i > 0 {
-                                                                dateDivider(isNew: hourly.newDateFlag?[i] == true)
-                                                                    .frame(height: rowHeight)
-                                                                    .alignmentGuide(.leading) { _ in 0 }
-                                                            }
-
-                                                            Image(systemName: resolvedImage)
-                                                                .resizable()
-                                                                .scaledToFit()
-                                                                .frame(width: size, height: size)
-                                                                .foregroundColor(Color(resolvedColor))
-                                                                .frame(width: dataWidth, height: rowHeight, alignment: .center)
-                                                                .contentShape(Rectangle())
-                                                                .onTapGesture {
-                                                                    let detail = SelectedSiteDetail(
-                                                                        site: siteRow.site,
-                                                                        displayName: siteRow.displayName,
-                                                                        forecastIndex: i
-                                                                    )
-                                                                    onDetailTap(detail)
-                                                                }
-                                                        }
-                                                        .frame(width: dataWidth, height: rowHeight)
-
-                                                    } else {
-                                                        Rectangle()
-                                                            .fill(Color.gray.opacity(0.2))
-                                                            .frame(width: dataWidth, height: rowHeight)
-                                                    }
-                                                }
-                                            }
-                                            .background(potentialChartBackgroundColor)
-                                            .cornerRadius(10)
-                                            .frame(height: rowHeight)
-                                        } else {
-                                            HStack(spacing: 2) {
                                                 ForEach(0..<dateTimeCount, id: \.self) { i in
                                                     ZStack(alignment: .leading) {
                                                         if i > 0 {
@@ -500,19 +435,83 @@ struct SiteGridSectionUnified: View {
                                                                 .frame(height: rowHeight)
                                                                 .alignmentGuide(.leading) { _ in 0 }
                                                         }
-                                                        Text("-")
+
+                                                        Rectangle()
+                                                            .fill(Color.clear)
                                                             .frame(width: dataWidth, height: rowHeight)
-                                                            .font(.caption)
                                                     }
                                                     .frame(width: dataWidth, height: rowHeight)
                                                 }
                                             }
-                                            .background(potentialChartBackgroundColor)
-                                            .cornerRadius(10)
-                                            .frame(height: rowHeight)
+
+                                        case .site(let siteRow):
+                                            if let forecast = forecastMap[siteRow.site.siteName],
+                                               let values = forecast.hourly.combinedColorValue {
+                                                HStack(spacing: 0) {
+                                                    ForEach(0..<dateTimeCount, id: \.self) { i in
+                                                        if i < values.count {
+                                                            let color = FlyingPotentialColor.color(for: values[i])
+                                                            let size = FlyingPotentialImageSize(color)
+
+                                                            let resolvedImage = (color == .clear) ? flyingPotentialUnknownImage : flyingPotentialImage
+                                                            let resolvedColor = (color == .clear) ? flyingPotentialUnknownColor : color
+
+                                                            ZStack(alignment: .leading) {
+                                                                if i > 0 {
+                                                                    dateDivider(isNew: hourly.newDateFlag?[i] == true)
+                                                                        .frame(height: rowHeight)
+                                                                        .alignmentGuide(.leading) { _ in 0 }
+                                                                }
+
+                                                                Image(systemName: resolvedImage)
+                                                                    .resizable()
+                                                                    .scaledToFit()
+                                                                    .frame(width: size, height: size)
+                                                                    .foregroundColor(Color(resolvedColor))
+                                                                    .frame(width: dataWidth, height: rowHeight, alignment: .center)
+                                                                    .contentShape(Rectangle())
+                                                                    .onTapGesture {
+                                                                        let detail = SelectedSiteDetail(
+                                                                            site: siteRow.site,
+                                                                            displayName: siteRow.displayName,
+                                                                            forecastIndex: i
+                                                                        )
+                                                                        onDetailTap(detail)
+                                                                    }
+                                                            }
+                                                            .frame(width: dataWidth, height: rowHeight)
+
+                                                        } else {
+                                                            Rectangle()
+                                                                .fill(Color.gray.opacity(0.2))
+                                                                .frame(width: dataWidth, height: rowHeight)
+                                                        }
+                                                    }
+                                                }
+                                                .frame(height: rowHeight)
+                                            } else {
+                                                HStack(spacing: 2) {
+                                                    ForEach(0..<dateTimeCount, id: \.self) { i in
+                                                        ZStack(alignment: .leading) {
+                                                            if i > 0 {
+                                                                dateDivider(isNew: hourly.newDateFlag?[i] == true)
+                                                                    .frame(height: rowHeight)
+                                                                    .alignmentGuide(.leading) { _ in 0 }
+                                                            }
+                                                            Text("-")
+                                                                .frame(width: dataWidth, height: rowHeight)
+                                                                .font(.caption)
+                                                        }
+                                                        .frame(width: dataWidth, height: rowHeight)
+                                                    }
+                                                }
+                                                .frame(height: rowHeight)
+                                            }
                                         }
                                     }
                                 }
+                                .padding(.vertical, 2)
+                                .padding(.horizontal, 0)
                             }
                         }
                     }
