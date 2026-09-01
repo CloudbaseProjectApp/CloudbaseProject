@@ -253,10 +253,10 @@ struct MapSettingsView: View {
                             .font(.caption)
                             .foregroundColor(infoFontColor)
                             .padding(.bottom, 8)
-                        Text("Radar/satellite data provided by Rain Viewer")
+                        Text("Radar/satellite data provided by LibreWXR")
                             .font(.caption)
                             .foregroundColor(infoFontColor)
-                        Text("https://www.rainviewer.com")
+                        Text("https://librewxr.net")
                             .font(.caption)
                             .foregroundColor(infoFontColor)
                     }

@@ -717,7 +717,7 @@ struct MapContainerView: View {
     @EnvironmentObject var siteForecastViewModel: SiteForecastViewModel
     @EnvironmentObject var stationLatestReadingViewModel: StationLatestReadingViewModel
     @EnvironmentObject var stationAnnotationViewModel: StationAnnotationViewModel
-    @StateObject private var rainViewerOverlayViewModel = RainViewerOverlayViewModel()
+    @StateObject private var libreWXROverlayViewModel = LibreWXROverlayViewModel()
     @Environment(\.scenePhase) private var scenePhase
     
     @State private var annotationVMInitialized = false
@@ -778,8 +778,8 @@ struct MapContainerView: View {
                     showRadar:          $userSettingsViewModel.showRadar,
                     showInfrared:       $userSettingsViewModel.showInfrared,
                     showSites:          $userSettingsViewModel.showSites,
-                    radarOverlay:       rainViewerOverlayViewModel.radarOverlay,
-                    infraredOverlay:    rainViewerOverlayViewModel.infraredOverlay,
+                    radarOverlay:       libreWXROverlayViewModel.radarOverlay,
+                    infraredOverlay:    libreWXROverlayViewModel.infraredOverlay,
                     pilotTracks:        filteredTracks,
                     pilotTrackSegments: pilotTrackViewModel.pilotTrackSegments,
                     sites:              siteViewModel.sites,
@@ -824,7 +824,7 @@ struct MapContainerView: View {
                             .padding(.vertical, 4)
                         }
                         
-                        if rainViewerOverlayViewModel.isLoading {
+                        if libreWXROverlayViewModel.isLoading {
                             HStack(spacing: 8) {
                                 Spacer()
                                 Text("Loading radar / satellite data")
@@ -918,7 +918,7 @@ struct MapContainerView: View {
                     
                     // Reload radar overlay
                     DispatchQueue.main.async {
-                        rainViewerOverlayViewModel.loadAllOverlays(
+                        libreWXROverlayViewModel.loadAllOverlays(
                             showRadar: userSettingsViewModel.showRadar,
                             showInfrared: userSettingsViewModel.showInfrared
                         )
@@ -946,8 +946,6 @@ struct MapContainerView: View {
                                            mapDisplayMode:      userSettingsViewModel.mapDisplayMode,
                                            showSites:           userSettingsViewModel.showSites,
                                            showStations:        userSettingsViewModel.showStations,
-                                           showRadar:           userSettingsViewModel.showRadar,
-                                           showInfrared:        userSettingsViewModel.showInfrared,
                                            scenePhase:          scenePhase,
                                            selectedPilots:      userSettingsViewModel.selectedPilots
                                           )) {
@@ -970,7 +968,7 @@ struct MapContainerView: View {
                         
                         // Reload radar overlay
                         DispatchQueue.main.async {
-                            rainViewerOverlayViewModel.loadAllOverlays(
+                            libreWXROverlayViewModel.loadAllOverlays(
                                 showRadar: userSettingsViewModel.showRadar,
                                 showInfrared: userSettingsViewModel.showInfrared
                             )
@@ -996,7 +994,28 @@ struct MapContainerView: View {
                     isActive = false
                 }
             }
-            
+
+            // Radar/infrared switches get their own lightweight onChange so
+            // toggling them doesn't also trigger the full reload cascade
+            // above (pilot tracks, station readings, timer reset) — that
+            // was the source of the visible lag when flipping a switch.
+            .onChange(of: userSettingsViewModel.showRadar) {
+                if userSettingsViewModel.isMapWeatherMode {
+                    libreWXROverlayViewModel.loadAllOverlays(
+                        showRadar: userSettingsViewModel.showRadar,
+                        showInfrared: userSettingsViewModel.showInfrared
+                    )
+                }
+            }
+            .onChange(of: userSettingsViewModel.showInfrared) {
+                if userSettingsViewModel.isMapWeatherMode {
+                    libreWXROverlayViewModel.loadAllOverlays(
+                        showRadar: userSettingsViewModel.showRadar,
+                        showInfrared: userSettingsViewModel.showInfrared
+                    )
+                }
+            }
+
             .onDisappear {
                 stopMonitoringRegion()
                 isActive = false
@@ -1067,7 +1086,7 @@ struct MapContainerView: View {
                     
                     // Reload radar overlay
                     DispatchQueue.main.async {
-                        rainViewerOverlayViewModel.loadAllOverlays(
+                        libreWXROverlayViewModel.loadAllOverlays(
                             showRadar: userSettingsViewModel.showRadar,
                             showInfrared: userSettingsViewModel.showInfrared
                         )

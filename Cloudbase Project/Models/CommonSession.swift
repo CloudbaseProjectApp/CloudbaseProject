@@ -106,29 +106,29 @@ final class AppNetwork {
         type: T.Type
     ) async throws -> T {
         logURL(url)
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, _) = try await session.data(from: url)
         logRawResponse(data)
         return try JSONDecoder().decode(T.self, from: data)
     }
-    
+
     // Async GET Data
     func fetchDataAsync(url: URL) async throws -> Data {
         logURL(url)
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, _) = try await session.data(from: url)
         logRawResponse(data)
         return data
     }
     func fetchDataAsync(request: URLRequest) async throws -> Data {
         logURL(request.url)
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await session.data(for: request)
         logRawResponse(data)
         return data
     }
-    
+
     // Async GET Text
     func fetchTextAsync(url: URL) async throws -> String {
         logURL(url)
-        let (data, _) = try await URLSession.shared.data(from: url)
+        let (data, _) = try await session.data(from: url)
         logRawResponse(data)
         guard let text = String(data: data, encoding: .utf8) else {
             throw URLError(.cannotDecodeRawData)
@@ -137,14 +137,14 @@ final class AppNetwork {
     }
     func fetchTextAsync(request: URLRequest) async throws -> String {
         logURL(request.url)
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await session.data(for: request)
         logRawResponse(data)
         guard let text = String(data: data, encoding: .utf8) else {
             throw URLError(.cannotDecodeRawData)
         }
         return text
     }
-    
+
     // POST JSON (no token)
     func postJSON<T: Encodable>(
         url: URL,
@@ -155,7 +155,7 @@ final class AppNetwork {
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(body)
         logURL(url)
-        _ = try await URLSession.shared.data(for: request)
+        _ = try await session.data(for: request)
     }
     func postJSON<T: Encodable, U: Decodable>(
         url: URL,
@@ -167,11 +167,11 @@ final class AppNetwork {
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(body)
         logURL(url)
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await session.data(for: request)
         logRawResponse(data)
         return try JSONDecoder().decode(U.self, from: data)
     }
-    
+
     // POST JSON (with token)
     func postJSON<T: Encodable>(
         url: URL,
@@ -184,7 +184,7 @@ final class AppNetwork {
         request.addValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(body)
         logURL(url)
-        _ = try await URLSession.shared.data(for: request)
+        _ = try await session.data(for: request)
     }
     func postJSON<T: Encodable, U: Decodable>(
         url: URL,
@@ -198,11 +198,11 @@ final class AppNetwork {
         request.addValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(body)
         logURL(url)
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await session.data(for: request)
         logRawResponse(data)
         return try JSONDecoder().decode(U.self, from: data)
     }
-    
+
     // PUT JSON (no token)
     func putJSON<T: Encodable>(
         url: URL,
@@ -213,7 +213,7 @@ final class AppNetwork {
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(body)
         logURL(url)
-        _ = try await URLSession.shared.data(for: request)
+        _ = try await session.data(for: request)
     }
     func putJSON<T: Encodable, U: Decodable>(
         url: URL,
@@ -225,11 +225,11 @@ final class AppNetwork {
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(body)
         logURL(url)
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await session.data(for: request)
         logRawResponse(data)
         return try JSONDecoder().decode(U.self, from: data)
     }
-    
+
     // PUT JSON (with token)
     func putJSON<T: Encodable>(
         url: URL,
@@ -242,7 +242,7 @@ final class AppNetwork {
         request.addValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(body)
         logURL(url)
-        _ = try await URLSession.shared.data(for: request)
+        _ = try await session.data(for: request)
     }
     func putJSON<T: Encodable, U: Decodable>(
         url: URL,
@@ -256,7 +256,7 @@ final class AppNetwork {
         request.addValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.httpBody = try JSONEncoder().encode(body)
         logURL(url)
-        let (data, _) = try await URLSession.shared.data(for: request)
+        let (data, _) = try await session.data(for: request)
         logRawResponse(data)
         return try JSONDecoder().decode(U.self, from: data)
     }

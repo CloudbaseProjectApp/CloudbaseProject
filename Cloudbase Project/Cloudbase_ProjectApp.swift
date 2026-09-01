@@ -264,32 +264,57 @@ struct BaseAppView: View {
         
     }
     
+    // Upper bound on how long the splash screen will wait for metadata to load.
+    // Protects against a stalled network call (e.g. a request resuming mid-flight
+    // after the app returns from background) hanging the splash screen forever.
+    private static let metadataLoadTimeoutSeconds: UInt64 = 40
+
     private func loadInitialMetadata() {
         Task {
-            // Step 1 – Load app regions and app URLs first
-            await withTaskGroup(of: Void.self) { group in
-                group.addTask { await appRegionViewModel.getAppRegions() }
-                group.addTask { await appURLViewModel.getAppURLs() }
+            let didComplete = await withTaskGroup(of: Bool.self) { group in
+                group.addTask {
+                    // Step 1 – Load app regions and app URLs first
+                    await withTaskGroup(of: Void.self) { group in
+                        group.addTask { await appRegionViewModel.getAppRegions() }
+                        group.addTask { await appURLViewModel.getAppURLs() }
+                    }
+
+                    // Step 2 – Load everything else in parallel
+                    await withTaskGroup(of: Void.self) { group in
+                        group.addTask { await appRegionCodesViewModel.getAppRegionCodes() }
+                        group.addTask { await LiftParametersViewModel.shared.getLiftParameters() }
+                        group.addTask { await weatherCodesViewModel.getWeatherCodes() }
+                        group.addTask { await sunriseSunsetViewModel.getSunriseSunset() }
+                        group.addTask { await pilotViewModel.getPilots() }
+                        group.addTask { await siteViewModel.getSites() }
+                        await group.waitForAll()
+                    }
+                    return true
+                }
+                group.addTask {
+                    try? await Task.sleep(nanoseconds: Self.metadataLoadTimeoutSeconds * 1_000_000_000)
+                    return false
+                }
+
+                // Whichever finishes first wins; cancel the other (cancellation
+                // propagates into URLSession's async data(from:) calls above).
+                let result = await group.next() ?? false
+                group.cancelAll()
+                return result
             }
-            
-            // Step 2 – Load everything else in parallel
-            await withTaskGroup(of: Void.self) { group in
-                group.addTask { await appRegionCodesViewModel.getAppRegionCodes() }
-                group.addTask { await LiftParametersViewModel.shared.getLiftParameters() }
-                group.addTask { await weatherCodesViewModel.getWeatherCodes() }
-                group.addTask { await sunriseSunsetViewModel.getSunriseSunset() }
-                group.addTask { await pilotViewModel.getPilots() }
-                group.addTask { await siteViewModel.getSites() }
-                await group.waitForAll()
+
+            if didComplete {
+                // Fire-and-forget latest readings call after all of the above are complete (particularly getSites)
+                Task {
+                    await stationLatestReadingViewModel.getLatestReadingsData(sitesOnly: true)
+                }
+                metadataLoaded = true
+                checkIfReadyToTransition()
+                initializeLoggingFile()
+            } else {
+                print("Metadata load timed out after \(Self.metadataLoadTimeoutSeconds)s")
+                appRegionViewModel.showNetworkErrorSheet = true
             }
-            
-            // Fire-and-forget latest readings call after all of the above are complete (particularly getSites)
-            Task {
-                await stationLatestReadingViewModel.getLatestReadingsData(sitesOnly: true)
-            }
-            metadataLoaded = true
-            checkIfReadyToTransition()
-            initializeLoggingFile()
         }
     }
     

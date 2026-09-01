@@ -223,8 +223,6 @@ struct MapSettingsState: Equatable {
     let mapDisplayMode: MapDisplayMode
     let showSites: Bool
     let showStations: Bool
-    let showRadar: Bool
-    let showInfrared: Bool
     let scenePhase: ScenePhase
     let selectedPilots: [Pilot]
 }
