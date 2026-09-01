@@ -116,6 +116,8 @@ struct MainView: View {
                         .fill(titlebarSeparatorColor)
                         .frame(height: 1)
                 }
+                .padding(.bottom, 10) // padding below the separator line, above the content
+                .background(backgroundColor)
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 0) {

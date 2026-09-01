@@ -54,6 +54,7 @@ struct WeatherView: View {
                                         .frame(maxWidth: .infinity, alignment: .trailing)
                                 }
                                 .onSuccess { image, data, cacheType in }
+                                .onFailure { error in print("Forecast map image failed to load from \(forecastMapURL): \(error)") }
                                 .indicator(.activity) // Activity Indicator
                                 .transition(.fade(duration: 0.5)) // Fade Transition with duration
                                 .scaledToFit()
@@ -310,6 +311,7 @@ struct WeatherView: View {
                                         .foregroundColor(infoFontColor)
                                 }
                                 .onSuccess { image, data, cacheType in }
+                                .onFailure { error in print("Sounding model image failed to load from \(updatedSoundingModelURL): \(error)") }
                                 .indicator(.activity) // Activity Indicator
                                 .transition(.fade(duration: 0.5)) // Fade Transition with duration
                                 .scaledToFit()

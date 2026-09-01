@@ -44,13 +44,6 @@ class SoaringForecastBasicViewModel: ObservableObject {
     @Published var soaringForecastBasic: SoaringForecastBasic?
     @Published var isLoading = false
     
-    private let vmtype = "SoaringForecastViewModel (Basic)"
-    private let instanceID = UUID()
-    private let network = AppNetwork.shared
-    
-    init() { print("✅ \(vmtype) \(instanceID) initialized") }
-    deinit { print("🗑️ \(vmtype) \(instanceID) deinitialized") }
-    
     func fetchSoaringForecast(airportCode: String) {
         Task {
             isLoading = true

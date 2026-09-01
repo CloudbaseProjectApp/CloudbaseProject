@@ -13,7 +13,6 @@
 		4553BEE02E2150D8002CC762 /* SDWebImageSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 4553BEDF2E2150D8002CC762 /* SDWebImageSwiftUI */; };
 		4553BEE42E215250002CC762 /* .gitignore in Resources */ = {isa = PBXBuildFile; fileRef = 4553BEE32E215250002CC762 /* .gitignore */; };
 		456E0BD02E458ABF00CC5182 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 456E0BCF2E458ABF00CC5182 /* LaunchScreen.storyboard */; };
-		45E705A62E217548002F24D6 /* CloudbaseConfig.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 45E705A42E217548002F24D6 /* CloudbaseConfig.xcconfig */; };
 		45E705A72E217548002F24D6 /* service-account.json in Resources */ = {isa = PBXBuildFile; fileRef = 45E705A52E217548002F24D6 /* service-account.json */; };
 /* End PBXBuildFile section */
 
@@ -118,7 +117,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1640;
-				LastUpgradeCheck = 1640;
+				LastUpgradeCheck = 2660;
 				TargetAttributes = {
 					4553BE5B2E214F98002CC762 = {
 						CreatedOnToolsVersion = 16.4;
@@ -154,7 +153,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				45E705A62E217548002F24D6 /* CloudbaseConfig.xcconfig in Resources */,
 				45E705A72E217548002F24D6 /* service-account.json in Resources */,
 				456E0BD02E458ABF00CC5182 /* LaunchScreen.storyboard in Resources */,
 				4553BEE42E215250002CC762 /* .gitignore in Resources */,
@@ -308,6 +306,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -366,6 +365,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};

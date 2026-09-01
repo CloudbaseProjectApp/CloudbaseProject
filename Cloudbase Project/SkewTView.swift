@@ -23,7 +23,6 @@ extension Array {
 }
 
 class SkewTChartManager: ObservableObject {
-    var soaringForecastViewModel: SoaringForecastViewModel?
     @Published var dalrFlag = 0
     let surfaceAlt: Double = 4.229
     let maxAlt: Double = 20
@@ -176,17 +175,19 @@ class SkewTChartManager: ObservableObject {
             // Convert string to Data
             guard let data = dataString.data(using: .utf8) else { return }
             
-            // Decode JSON manually since it's an array of dictionaries
-            if let jsonArray = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] {
-                let decodedData = jsonArray.compactMap { dict -> SkewTDataPoint? in
-                    if let Temp_c = dict["Temp_c"] as? Double,
-                       let Dewpoint_c = dict["Dewpoint_c"] as? Double,
-                       let Altitude_m = dict["Altitude_m"] as? Double {
-                        return SkewTDataPoint(Temp_c: Temp_c, Dewpoint_c: Dewpoint_c, Altitude_m: Altitude_m)
+            // Decode JSON manually since observations are nested under a "observations" key,
+            // with altitude reported in feet rather than meters
+            if let jsonObject = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let observations = jsonObject["observations"] as? [[String: Any]] {
+                let decodedData = observations.compactMap { dict -> SkewTDataPoint? in
+                    if let Temp_c = (dict["Temp_c"] as? NSNumber)?.doubleValue,
+                       let Dewpoint_c = (dict["Dewpoint_c"] as? NSNumber)?.doubleValue,
+                       let Altitude_ft = (dict["Altitude_ft"] as? NSNumber)?.doubleValue {
+                        return SkewTDataPoint(Temp_c: Temp_c, Dewpoint_c: Dewpoint_c, Altitude_m: Altitude_ft * 0.3048)
                     }
                     return nil
                 }
-                
+
                 self.skewTSoundingData = decodedData
                 self.skewTLiftParameters = self.getSkewTLiftParameters(temp: self.maxTempF, data: decodedData)
             }
@@ -201,7 +202,6 @@ struct SkewTChartView: View {
     let forecastMaxTemp: Int
     
     @StateObject var manager = SkewTChartManager()
-    @ObservedObject private var soaringForecastViewModel = SoaringForecastViewModel()   // Used to get max surface temp for the day
     @State private var userTemp: String = ""
     
     var body: some View {

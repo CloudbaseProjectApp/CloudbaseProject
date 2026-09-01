@@ -1,6 +1,66 @@
 import SwiftUI
 import Combine
 
+// Landscape two-column layout. Each column is built as one manually-stacked
+// VStack (not a sequence of native List rows), so row spacing/height and row
+// separators are entirely under our control instead of the List's own
+// per-row minimum height and full-width separator — which is why previous
+// attempts using listRowInsets/listRowSeparator per pair couldn't shrink row
+// height further or keep separators out of the black gap between columns.
+//
+// Each column gets a single rounded-rect background spanning its whole
+// height (one shared card per column per section), separated from the other
+// column by a plain black gap. Row separators are drawn by us, scoped to a
+// single column, inset from that column's edges, and only ever between two
+// rows (never above the first or below the last).
+private let landscapeColumnCornerRadius: CGFloat = 10
+private let landscapeColumnBackgroundColor = Color(uiColor: .secondarySystemGroupedBackground)
+private let landscapeColumnMargin: CGFloat = 16
+private let landscapeColumnGap: CGFloat = 16
+private let landscapeColumnInnerPadding: CGFloat = 10
+private let landscapeRowVerticalPadding: CGFloat = 8
+private let landscapeSeparatorColor = Color(uiColor: .separator)
+private let landscapeSeparatorHeight: CGFloat = 0.5
+
+private struct LandscapeTwoColumnList<RowContent: View>: View {
+    let leftCount: Int
+    let rightCount: Int
+    let leftRow: (Int) -> RowContent
+    let rightRow: (Int) -> RowContent
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            column(count: leftCount, row: leftRow)
+            Rectangle()
+                .fill(Color.black)
+                .frame(width: landscapeColumnGap)
+            column(count: rightCount, row: rightRow)
+        }
+        .padding(.horizontal, landscapeColumnMargin)
+    }
+
+    @ViewBuilder
+    private func column(count: Int, row: @escaping (Int) -> RowContent) -> some View {
+        VStack(spacing: 0) {
+            ForEach(0..<count, id: \.self) { index in
+                row(index)
+                    .padding(.horizontal, landscapeColumnInnerPadding)
+                if index < count - 1 {
+                    Rectangle()
+                        .fill(landscapeSeparatorColor)
+                        .frame(height: landscapeSeparatorHeight)
+                        .padding(.horizontal, landscapeColumnInnerPadding)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: landscapeColumnCornerRadius, style: .continuous)
+                .fill(landscapeColumnBackgroundColor)
+        )
+    }
+}
+
 struct SiteSelection: Identifiable, Equatable {
     var id = UUID()
     var site: Site
@@ -29,57 +89,81 @@ struct SiteView: View {
     }
     
     var body: some View {
-        VStack {
-            Text("Tap on a site for readings history and forecast")
-                .font(.caption)
-                .foregroundColor(infoFontColor)
-            
-            List {
-                // Show any favorites first
-                if !editableFavorites.isEmpty || isEditingFavorites {
-                    FavoritesSection(
-                        favorites: $editableFavorites,
-                        isEditingFavorites: $isEditingFavorites,
-                        siteViewModel: siteViewModel,
-                        onSelect: openSiteDetail
-                    )
-                }
-                
-                // Show standard sites
-                let groupedSites = Dictionary(grouping: siteViewModel.sites) { $0.area }
-                let sortedGroupedSites: [(String, [Site])] = siteViewModel.areaOrder.compactMap { areaName in
-                    guard let sitesInArea = groupedSites[areaName] else { return nil }
-                    return (areaName, sitesInArea)
-                }
-                ForEach(sortedGroupedSites, id: \.0) { pair in
-                    let area = pair.0
-                    let areaSites = pair.1
+        GeometryReader { geometry in
+            let isLandscape = geometry.size.width > geometry.size.height
 
-                    Section(header:
-                        Text(area)
-                            .font(.subheadline)
-                            .foregroundColor(sectionHeaderColor)
-                            .bold()
-                    ) {
-                        ForEach(areaSites) { site in
-                            SiteRow(site: site, onSelect: openSiteDetail)
+            VStack {
+                Text("Tap on a site for readings history and forecast")
+                    .font(.caption)
+                    .foregroundColor(infoFontColor)
+
+                List {
+                    // Show any favorites first
+                    if !editableFavorites.isEmpty || isEditingFavorites {
+                        FavoritesSection(
+                            favorites: $editableFavorites,
+                            isEditingFavorites: $isEditingFavorites,
+                            siteViewModel: siteViewModel,
+                            onSelect: openSiteDetail,
+                            isLandscape: isLandscape
+                        )
+                    }
+
+                    // Show standard sites
+                    let groupedSites = Dictionary(grouping: siteViewModel.sites) { $0.area }
+                    let sortedGroupedSites: [(String, [Site])] = siteViewModel.areaOrder.compactMap { areaName in
+                        guard let sitesInArea = groupedSites[areaName] else { return nil }
+                        return (areaName, sitesInArea)
+                    }
+                    ForEach(sortedGroupedSites, id: \.0) { pair in
+                        let area = pair.0
+                        let areaSites = pair.1
+
+                        Section(header:
+                            Text(area)
+                                .font(.subheadline)
+                                .foregroundColor(sectionHeaderColor)
+                                .bold()
+                        ) {
+                            if isLandscape {
+                                let pairs = pairedRows(areaSites)
+                                let leftSites = pairs.map { $0.0 }
+                                let rightSites = pairs.compactMap { $0.1 }
+                                LandscapeTwoColumnList(
+                                    leftCount: leftSites.count,
+                                    rightCount: rightSites.count,
+                                    leftRow: { index in
+                                        SiteRow(site: leftSites[index], onSelect: openSiteDetail, isLandscape: true)
+                                    },
+                                    rightRow: { index in
+                                        SiteRow(site: rightSites[index], onSelect: openSiteDetail, isLandscape: true)
+                                    }
+                                )
+                                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                            } else {
+                                ForEach(areaSites) { site in
+                                    SiteRow(site: site, onSelect: openSiteDetail, isLandscape: false)
+                                }
+                            }
                         }
                     }
+                    VStack (alignment: .leading) {
+                        Text("Readings data aggregated by Synoptic")
+                            .font(.caption)
+                            .foregroundColor(infoFontColor)
+                        Text("https://synopticdata.com")
+                            .font(.caption)
+                            .foregroundColor(infoFontColor)
+                    }
+                    .listRowBackground(attributionBackgroundColor)
                 }
-                VStack (alignment: .leading) {
-                    Text("Readings data aggregated by Synoptic")
-                        .font(.caption)
-                        .foregroundColor(infoFontColor)
-                    Text("https://synopticdata.com")
-                        .font(.caption)
-                        .foregroundColor(infoFontColor)
-                }
-                .listRowBackground(attributionBackgroundColor)
+                .environment(\.defaultMinListRowHeight, isLandscape ? 1 : 32) // default is ~44
+                .environment(\.editMode, .constant(isEditingFavorites ? .active : .inactive))
             }
-            .environment(\.defaultMinListRowHeight, 32) // default is ~44
-            .environment(\.editMode, .constant(isEditingFavorites ? .active : .inactive))
         }
-        
+
         .onAppear {
             isActive = true
             editableFavorites = favoriteSites
@@ -152,6 +236,18 @@ struct SiteView: View {
         userSettingsViewModel.saveToStorage()
     }
     
+    private func pairedRows(_ sites: [Site]) -> [(Site, Site?)] {
+        var result: [(Site, Site?)] = []
+        var index = 0
+        while index < sites.count {
+            let first = sites[index]
+            let second = index + 1 < sites.count ? sites[index + 1] : nil
+            result.append((first, second))
+            index += 2
+        }
+        return result
+    }
+
     private func openSiteDetail(_ site: Site) {
         let matchedFavorite = editableFavorites.first {
             ($0.favoriteType == "site" && $0.favoriteID == site.siteName) ||
@@ -185,6 +281,7 @@ struct FavoritesSection: View {
 
     let siteViewModel: SiteViewModel
     let onSelect: (Site) -> Void
+    let isLandscape: Bool
 
     var body: some View {
         Section(
@@ -211,27 +308,62 @@ struct FavoritesSection: View {
                     .buttonStyle(BorderlessButtonStyle())
                 }
         ) {
-            ForEach(favorites, id: \.id) { favorite in
-                let binding = bindingForFavorite(favorite)
-                if let (site, displayName) = siteFromFavorite(favorite) {
-                    FavoriteRow(
-                        favorite: binding,
-                        site: site,
-                        displayName: displayName,
-                        onSelect: onSelect,
-                        renamingFavoriteID: $renamingFavoriteID,
-                        myID: favorite.id
-                    )
-                } else {
-                    EmptyView()
+            // Two-column layout only applies while viewing (not reordering) in landscape,
+            // since onMove needs one favorite per row to compute valid drag indices.
+            if isLandscape && !isEditingFavorites {
+                let pairs = pairedFavorites()
+                let leftFavorites = pairs.map { $0.0 }
+                let rightFavorites = pairs.compactMap { $0.1 }
+                LandscapeTwoColumnList(
+                    leftCount: leftFavorites.count,
+                    rightCount: rightFavorites.count,
+                    leftRow: { index in favoriteRowContent(leftFavorites[index]) },
+                    rightRow: { index in favoriteRowContent(rightFavorites[index]) }
+                )
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            } else {
+                ForEach(favorites, id: \.id) { favorite in
+                    favoriteRowContent(favorite)
                 }
-            }
-            .onMove { from, to in
-                withTransaction(Transaction(animation: nil)) {
-                    moveFavorite(from: from, to: to)
+                .onMove { from, to in
+                    withTransaction(Transaction(animation: nil)) {
+                        moveFavorite(from: from, to: to)
+                    }
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func favoriteRowContent(_ favorite: UserFavoriteSite) -> some View {
+        let binding = bindingForFavorite(favorite)
+        if let (site, displayName) = siteFromFavorite(favorite) {
+            FavoriteRow(
+                favorite: binding,
+                site: site,
+                displayName: displayName,
+                onSelect: onSelect,
+                isLandscape: isLandscape,
+                renamingFavoriteID: $renamingFavoriteID,
+                myID: favorite.id
+            )
+        } else {
+            EmptyView()
+        }
+    }
+
+    private func pairedFavorites() -> [(UserFavoriteSite, UserFavoriteSite?)] {
+        var result: [(UserFavoriteSite, UserFavoriteSite?)] = []
+        var index = 0
+        while index < favorites.count {
+            let first = favorites[index]
+            let second = index + 1 < favorites.count ? favorites[index + 1] : nil
+            result.append((first, second))
+            index += 2
+        }
+        return result
     }
 
     private func siteFromFavorite(_ fav: UserFavoriteSite) -> (Site, String)? {
@@ -289,14 +421,31 @@ struct SiteRow: View {
     var site: Site
     var displayName: String? = nil
     var onSelect: (Site) -> Void
+    var isLandscape: Bool = false
 
     var body: some View {
+        Group {
+            if isLandscape {
+                rowContent
+                    // Landscape rows are stacked in our own VStack (see
+                    // LandscapeTwoColumnList), not native List rows, so this
+                    // padding is what actually controls row height/spacing —
+                    // listRowInsets below only applies to portrait's List rows.
+                    .padding(.vertical, landscapeRowVerticalPadding)
+            } else {
+                rowContent
+                    .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
+            }
+        }
+    }
+
+    private var rowContent: some View {
         VStack(alignment: .leading) {
             HStack {
                 Text(displayName ?? site.siteName) // Use (favorite) display name if present
                     .font(.subheadline)
                     .foregroundColor(rowHeaderColor)
-                if site.readingsAlt != "" {
+                if !isLandscape && site.readingsAlt != "" {
                     Text(formatAltitude(site.readingsAlt))
                         .font(.caption)
                         .foregroundColor(infoFontColor)
@@ -380,8 +529,6 @@ struct SiteRow: View {
                 onSelect(site)
             }
         }
-//        .padding(.vertical, 8) // was implicit default padding
-        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
     }
 }
 
@@ -391,6 +538,7 @@ struct FavoriteRow: View {
     var site: Site?
     var displayName: String?
     var onSelect: (Site) -> Void
+    var isLandscape: Bool = false
 
     @Binding var renamingFavoriteID: String?
     let myID: String
@@ -412,7 +560,7 @@ struct FavoriteRow: View {
                 .padding(.vertical, 4)
             } else {
                 if let site = site {
-                    SiteRow(site: site, displayName: displayName, onSelect: onSelect)
+                    SiteRow(site: site, displayName: displayName, onSelect: onSelect, isLandscape: isLandscape)
                         .contextMenu {
                             Button("Rename") {
                                 renamingFavoriteID = myID
